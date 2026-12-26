@@ -1,0 +1,22 @@
+{
+ "name": "Gunfighters II: The Return",
+ "short_name": "Gunfighters",
+ "description": "A new Commodore 64 western with the C64 built in. Play it in your browser, on a phone or a computer.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#0e0c0c",
+ "theme_color": "#0e0c0c",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

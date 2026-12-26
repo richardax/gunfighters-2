@@ -1,0 +1,7 @@
+// start the same scripted game at different moments of the frame. does it stay the same game?
+import { boot } from './lib.mjs'; import { labels } from './bot.mjs';
+const L = labels('build/auto.lbl'), [, , mode = 'pal', n = 10, until = 5200] = process.argv; const runs = [];
+for (let k = 0; k < +n; k++) { const m = boot('build/auto.prg', { ntsc: mode === 'ntsc' }); const code = [0x78, 0xa2, (k * 37 + 1) & 255, 0xa0, (k * 53 + 1) & 255, 0x88, 0xd0, 0xfd, 0xca, 0xd0, 0xf8, 0x4c, 0x4c, 0x42]; if (k) { code.forEach((b, i) => { m.ram[0x334 + i] = b; }); m.reset(0x334); }
+  const log = new Map(); let it = 0, prev = -1, lag = 0; for (let f = 0; f < +until && !m.jam; f++) { m.runFrame(); m.sid.drop(); if (m.ram[L.scene] !== 2) { prev = -1; continue; } const fr = m.ram[L.frame]; if (fr === prev) { lag++; continue; } it++; prev = fr; const s = []; for (const v of ['pX', 'pXl', 'pY', 'pYl', 'pLives', 'score', 'gifts', 'aliens']) if (L[v] !== undefined) s.push(v + m.ram[L[v]]); let h = 0; for (let i = 0; i < 24; i++) h = (h * 31 + m.ram[L.aX + i] * 7 + m.ram[L.aY + i]) >>> 0; log.set(it, s.join(' ') + ' actors ' + h.toString(16)); }
+  runs.push({ log, lag, it }); }
+const base = runs[0].log; runs.forEach((r, k) => { let first = null, cnt = 0; for (const [i, s] of r.log) if (base.has(i) && base.get(i) !== s) { cnt++; first ??= [i, base.get(i), s]; } console.log(mode, 'start', k, 'steps', r.it, 'frames lost', r.lag, 'steps that differ', cnt, first ? '\n   first at step ' + first.join('\n      ') : ''); });

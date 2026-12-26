@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gunfighters II</title>
+<meta name="claude:search" content="Gunfighters II: The Return, a playable Commodore 64 game with its own C64 emulator in the page. A top-down western shooter where Agent Hooper walks up a snowy pixel-art street, shoots outlaws, collects stolen Christmas presents and fights quick-draw duels. Touch joystick, keyboard or gamepad. Orange dirt road, black C64 screen, live memory map and sound-chip oscilloscope.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--SITE-->
+<style>
+@font-face{font-family:Slab;src:url(data:font/woff2;base64,@@FONT@@) format("woff2")}
+@font-face{font-family:"Zilla Slab";font-weight:400;src:url(data:font/woff2;base64,@@ZILLA400@@) format("woff2")}
+@font-face{font-family:"Zilla Slab";font-weight:600;src:url(data:font/woff2;base64,@@ZILLA600@@) format("woff2")}
+:root{color-scheme:dark;--dirt:#be6824;--dash:#8a4a12;--ink:#160b03;--night:#0e0c0c;--snow:#fff;--lamp:#f7f852;--red:#c8323c;--blue:#2b31c4}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--dirt);color:var(--ink);font:17px/1.55 "Zilla Slab",Rockwell,Georgia,serif;overflow-x:clip}
+h1,h2,b.n,pre,kbd,.k{font-family:Slab,"Courier New",monospace;font-weight:400;letter-spacing:0}
+h1{font-size:clamp(20px,5.4vw,40px);line-height:1.25;margin:0 0 14px}
+h2{font-size:clamp(16px,3.6vw,24px);line-height:1.3;margin:0 0 12px}
+p{margin:0 0 14px;max-width:62ch}
+a{color:inherit}
+button{font:600 16px/1.2 "Zilla Slab",Rockwell,Georgia,serif;min-height:44px;padding:10px 16px;border:2px solid currentColor;border-radius:4px;background:none;color:inherit;cursor:pointer;touch-action:manipulation}
+button:hover{background:rgb(255 255 255/.14)}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+[hidden]{display:none!important}
+.band{padding-block:clamp(30px,5vw,64px);padding-inline:max(16px,5vw)}
+.in{max-width:1080px;margin:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#machine{background:var(--night);color:var(--snow);display:grid;justify-items:center}
+.tube{position:relative;width:100%;max-width:min(1000px,calc((100vh - 130px)*1.45));aspect-ratio:336/231;background:#000}
+.tube canvas{display:block;width:100%;height:100%}
+#power{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:none;color:transparent;font-size:0}
+.base{display:none;width:100%;max-width:560px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:8px;padding:12px 14px 4px;touch-action:none;user-select:none;-webkit-user-select:none}
+#stick{position:relative;width:min(100%,232px);aspect-ratio:1;margin:auto;border-radius:26px;background:#1d1b1c;box-shadow:inset 0 2px 0 #3a3738,inset 0 -6px 0 #050505;touch-action:none;cursor:grab}
+#stick::before{content:"";position:absolute;inset:17%;border-radius:50%;background:#0a0909;box-shadow:inset 0 5px 10px #000,0 0 0 3px #2c292a}
+#stick i{position:absolute;width:9px;height:9px;border-radius:50%;background:#55504f;box-shadow:inset 0 1px 0 #8b8583}
+#stick i:nth-of-type(1){left:7%;top:7%}#stick i:nth-of-type(2){right:7%;top:7%}#stick i:nth-of-type(3){left:7%;bottom:8%}#stick i:nth-of-type(4){right:7%;bottom:8%}
+#knob{position:absolute;inset:29%;border-radius:50%;background:radial-gradient(circle at 34% 28%,#ff9a96 0 6%,#e2414a 26%,var(--red) 55%,#7c1219 100%);box-shadow:0 10px 0 -3px #000}
+#fire{width:min(88%,176px);aspect-ratio:1;min-height:0;margin:auto;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 38% 30%,#f2646a,var(--red) 58%,#8d1620);box-shadow:0 9px 0 #5a0c12,0 9px 0 6px #1d1b1c,0 0 0 6px #1d1b1c;color:var(--snow);font:400 14px/1 Slab,monospace;touch-action:none}
+#fire.on{transform:translateY(7px);box-shadow:0 2px 0 #5a0c12,0 2px 0 6px #1d1b1c,0 0 0 6px #1d1b1c}
+.keys{margin:14px 16px 0;color:#cfc7c2;font-size:16px;text-align:center}
+.small{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:14px 12px 20px}
+.small button{font-size:15px;padding:8px 12px;border-color:#6b6462}
+@media (pointer:coarse){.base{display:grid}.keys{display:none}.tube{max-width:min(1000px,calc((100vh - 330px)*1.45))}}
+@media (pointer:coarse) and (max-width:600px){.tube{max-width:none}}
+@media (max-width:600px){.small{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:420px}.small button:first-child{grid-column:1/-1}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ #machine{grid-template-columns:minmax(120px,1fr) auto minmax(120px,1fr);align-items:center;min-height:100vh}
+ .tube{grid-column:2;grid-row:1;width:min(64vw,calc(100vh*1.45));max-width:none}
+ .base{display:contents}#stick{grid-column:1;grid-row:1;width:min(94%,190px)}#fire{grid-column:3;grid-row:1;width:min(80%,150px)}
+ .small{grid-column:1/-1}}
+#machine:fullscreen{align-content:center}
+</style>
+<section id="machine" aria-label="The game">
+ <div class="tube"><canvas id="screen" width="672" height="432" role="img" aria-label="Commodore 64 screen showing Gunfighters II"></canvas><button id="power">Run the program</button></div>
+ <div class="base"><div id="stick" role="application" aria-label="Joystick"><i></i><i></i><i></i><i></i><div id="knob"></div></div><button id="fire" aria-label="Fire">FIRE</button></div>
+ <p class="keys">Arrow keys walk and space shoots. A second player gets W A S D and Q. Gamepads work too.</p>
+ <div class="small"><button id="auto">Let it play itself</button><button id="mute">Sound off</button><button id="full">Full screen</button><button id="pal">NTSC, 60 Hz</button><button id="again">Start over</button></div>
+</section>
+
+<style>
+.road{background:var(--dirt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Cpath fill='%23b05c1c' d='M12 3h6v3h-6zM36 6h6v3h-6zM0 12h6v3H0zM24 15h6v3h-6zM18 24h6v3h-6zM42 30h6v3h-6zM12 33h6v3h-6zM0 42h6v3H0zM30 42h6v3h-6z'/%3E%3C/svg%3E")}
+.two{display:grid;gap:clamp(24px,5vw,64px)}
+@media(min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}}
+.cast{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:18px 12px}
+.cast li{display:grid;grid-template-columns:60px minmax(0,1fr);gap:2px 10px;align-items:center;line-height:1.3;font-size:16px}
+.spr{grid-row:span 2;width:60px;height:52.5px;background:url(data:image/png;base64,@@CAST@@) calc(var(--n)*-60px) 0/auto 100% no-repeat;image-rendering:pixelated}
+.cast b{font:400 15px/1.2 Slab,monospace;align-self:end}
+.cast span{align-self:start}
+</style>
+<section class="road band"><div class="in two">
+ <div>
+  <h1>Twin Peak City, 36 years later</h1>
+  <p>In 1990 a teenager called Rickard Axelsson wrote a Commodore 64 game, Gunfighters. Agent Hooper walked up the main road of Twin Peak City and cleaned out Rick Ralton's gang. In 1992 the German magazine 64'er put it on the cover of a special issue.</p>
+  <p>Ralton is back. This time he has robbed the Christmas train, and 36 presents are missing.</p>
+  <p>It is a real Commodore 64 program: 6502 machine code with its own graphics, music and sound. The Commodore 64 it runs on is part of this page.</p>
+  <h2>How to stay alive</h2>
+  <p>Walk with the stick and shoot with the red button. Keep the button down to lock your aim while you step aside. The street never stops, so don't get caught behind a house.</p>
+  <p>Every 10,000 points is a new life. If the gang gets you, you carry on from the same street.</p>
+ </div>
+ <ul class="cast" id="cast"></ul>
+</div></section>
+
+<style>
+.poke{background:var(--lamp);color:var(--ink)}
+.poke .in{display:grid;gap:18px;align-items:center}
+@media(min-width:760px){.poke .in{grid-template-columns:minmax(0,1.4fr) auto}}
+.poke p{margin:0}
+.poke button{font:400 clamp(16px,4.4vw,22px)/1.2 Slab,monospace;padding:20px 18px;border:0;border-radius:0;background:var(--blue);color:#fff}
+.poke button:hover{background:#1d22a0}
+</style>
+<section class="poke band"><div class="in">
+ <div><h2>The missing poke</h2>
+ <p>The <a href="https://archive.org/details/64er_sonderheft_74/page/n13/mode/1up" target="_blank" rel="noopener">article in 64'er</a> (page 14, in German) ended with a small complaint. There had to be a POKE that made Hooper immortal, but the author had not sent it in. Sorry about the wait.</p></div>
+ <button id="poke">POKE 1990,36</button>
+</div></section>
+
+<style>
+.inside{background:var(--night);color:#ece6e1}
+.inside .in{display:grid;gap:22px}
+@media(min-width:860px){.inside .in{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px 40px}.inside header{grid-column:1/-1}}
+.inside canvas{display:block;width:100%;background:#0a0a0c}
+#map{aspect-ratio:1;image-rendering:pixelated}
+#scope{aspect-ratio:1}
+figure{margin:0}figcaption{font-size:16px;line-height:1.45;margin-top:10px;color:#cfc7c2}
+.dot{display:inline-block;width:.7em;height:.7em;margin-right:.25em}
+</style>
+<section class="inside band" id="inside"><div class="in">
+ <header><h2>Look inside while it runs</h2><p>Both pictures are live. Press “Let it play itself” at the top, then come back here. The pilot is the bot that tested the game.</p></header>
+ <figure><canvas id="map" width="256" height="256" role="img" aria-label="Live map of all 65,536 bytes of memory"></canvas>
+ <figcaption>All 64 kilobytes, one dot per byte, address 0 at the top left. <span class="dot" style="background:#4fa8ff"></span>read, <span class="dot" style="background:#ff4438"></span>written, <span class="dot" style="background:#f7f852"></span>executed. The program is the upper half; the street, the screens and the sprites are below it.</figcaption></figure>
+ <figure><canvas id="scope" width="720" height="720" role="img" aria-label="Oscilloscope with one trace for each of the three SID voices"></canvas>
+ <figcaption>A scope probe on each voice of the sound chip: <span class="dot" style="background:#f7f852"></span>melody, <span class="dot" style="background:#76e6d6"></span>bass, <span class="dot" style="background:#ff8a96"></span>drums and gunfire.</figcaption></figure>
+</div></section>
+
+<style>
+.disk{background:var(--blue);color:#fff}
+.disk pre{margin:0 0 6px;font-size:clamp(9px,2.55vw,16px);line-height:1.6;overflow-x:auto;color:#c9cbff}
+.disk .files{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.disk .k{font-size:15px;line-height:1.7;background:rgb(0 0 0/.24);padding:3px 6px;overflow-wrap:anywhere}
+footer{background:var(--night);color:#cfc7c2;padding:22px max(16px,5vw);font-size:16px}
+</style>
+<section class="disk band"><div class="in two">
+ <div><h2>On a real Commodore 64</h2>
+ <p>Load it with <span class="k">LOAD"GUNFIGHTERS II",8,1</span> and type <span class="k">RUN</span>. The joystick goes in port 2, and the sheriff joins on port 1. If you end up back in BASIC, <span class="k">SYS 16972</span> still works, just as it did in 1990.</p>
+ <div class="files" id="files" hidden><button id="d64">Save the disk image</button><button id="prg">Save the program</button></div>
+ <p id="saved">PAL or NTSC, it finds out by itself. The VICE emulator and this page drew the same picture, pixel for pixel, at all 21 points I compared. It has not been on real hardware yet.</p></div>
+ <div><h2>Or type it in</h2>
+ <pre id="listing" tabindex="0" aria-label="The first lines of the program as a hex listing"></pre>
+ <p id="more"></p></div>
+</div></section>
+<footer><div class="in">Made by Claude in a week off, Christmas 2026. The carols are all from before 1929.</div></footer>
+
+<img id="font8" src="data:image/png;base64,@@FONT8@@" alt="" hidden>
+<script src="c64.js"></script>
+<script src="d64.js"></script>
+<script src="game.js"></script>
+<script src="pilot.js"></script>
+<script>
+{
+ const C=[[0,'You','Agent Hooper'],[12,'Friend','Sheriff Tuffman, player two'],[1,'500','Outlaw'],[2,'500','Sniper, on the rooftops'],[3,'500','Not a barrel'],[4,'500','Throws dynamite'],[5,'200','Snake'],[6,'200','Vulture'],[7,'100','Tumbleweed'],[8,'1000','Bull. Takes three hits'],[10,'250','Present, one of 36'],[11,'1000','Damn fine coffee. Shoots faster, stops one bullet'],[9,'-500','The lady with the log. Please don\u2019t']];
+ document.getElementById('cast').innerHTML=C.map(([n,a,b])=>`<li><i class="spr" style="--n:${n}"></i><b>${a}</b><span>${b}</span></li>`).join('');
+}
+</script>
+<script src="shell.js"></script>
+</body>
+</html>
