@@ -6,7 +6,7 @@ b=lambda p: base64.b64encode(open(p,'rb').read()).decode(); OUT='docs/original/'
 SITE='https://richardax.github.io/gunfighters-2/original/'          # only the picture in link previews needs the full address
 TITLE='Gunfighters (1990)'; TEXT="Rickard Axelsson's Commodore 64 western from 1990, the original program, with the C64 built in. Play it in your browser, on a phone or a computer."
 people=json.load(open('original/web/people.json')); s=open('original/web/index.src.html',encoding='utf8').read()
-for k,v in {'ZILLA400':b('web/fonts/zilla-slab-400.woff2'),'ZILLA600':b('web/fonts/zilla-slab-600.woff2'),'FONT8':b('build/gen/font8.png'),'POINTS':'12','PEOPLE':str(len(people)),'SPRITES':'98','C64JS':'../c64.js','ARTICLE':'gunfighters-article-english.pdf','SEQUEL':'../'}.items():
+for k,v in {'ZILLA400':b('web/fonts/zilla-slab-400.woff2'),'ZILLA600':b('web/fonts/zilla-slab-600.woff2'),'FONT8':b('build/gen/font8.png'),'POINTS':'12','PEOPLE':str(len(people)),'SPRITES':'98','C64JS':'../c64.js','ARTICLE':'gunfighters-article-english.pdf','GERMAN':'gunfighters-article-german.pdf','SEQUEL':'../'}.items():
     assert '@@'+k+'@@' in s,k; s=s.replace('@@'+k+'@@',v)
 head=f'''<meta name="description" content="{TEXT}">
 <meta property="og:title" content="{TITLE}">
@@ -28,7 +28,7 @@ head=f'''<meta name="description" content="{TEXT}">
 assert s.count('<!--SITE-->\n')==1 and s.count('@@')==0; open(OUT+'index.html','w',encoding='utf8').write(s.replace('<!--SITE-->\n',head))
 open(OUT+'game.js','w').write("/* Gunfighters, Rickard Axelsson, 1990: the two files from the disk of 64'er special issue 74, unchanged,\n   and where everyone on the road comes into view: [sprite, colour, x, height above the start] */\nconst GAME = { people: "+json.dumps(people,separators=(',',':'))+',\n loader: "'+b('original/files/loader.prg')+'",\n game: "'+b('original/files/game.prg')+'" };\n')
 for f in ('museum.js','disk.js','shell.js'): shutil.copy('original/web/'+f,OUT+f)
-shutil.copy('original/article/gunfighters-article-english.pdf',OUT)
+shutil.copy('original/article/gunfighters-article-english.pdf',OUT)          # the scanned German page is kept only in docs/original/
 icon=Image.frombytes('RGB',(32,32),open('build/gen/orig_icon.rgb','rb').read())
 for n in (180,192,512): icon.resize((n,n),0).save(OUT+f'icon-{n}.png')
 Image.frombytes('RGB',(300,157),open('build/gen/orig_preview.rgb','rb').read()).resize((1200,628),0).save(OUT+'preview.png')

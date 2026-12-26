@@ -105,7 +105,7 @@ State at Christmas 2026:
 
 ## The original
 
-*Gunfighters*, by Rickard Axelsson, 1990. In 1992 the German magazine 64'er put it on the disk of its Sonderheft 74, with an article on [page 14](https://archive.org/details/64er_sonderheft_74/page/n13/mode/1up). The article is [here in English](docs/original/gunfighters-article-english.pdf).
+*Gunfighters*, by Rickard Axelsson, 1990. In 1992 the German magazine 64'er put it on the disk of its Sonderheft 74, with an article on [page 14](https://archive.org/details/64er_sonderheft_74/page/n13/mode/1up). The article is here [in English](docs/original/gunfighters-article-english.pdf) and as [the German page](docs/original/gunfighters-article-german.pdf).
 
 The two files in `original/files/` are the game as it was on that disk. The page starts with exactly what the game's own loader leaves in memory.
 
