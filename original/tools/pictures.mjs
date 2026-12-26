@@ -1,0 +1,11 @@
+// pictures out of the game: link preview and icon (raw, for build.py) and the two figures in the article
+import fs from 'node:fs'; import { createRequire } from 'node:module'; import { boot, poke, run, png, image } from '../test/lib.mjs'; const require = createRequire(import.meta.url), { PALETTE } = require('../../web/c64.js'), { Museum } = require('../web/museum.js');
+const root = new URL('../../', import.meta.url).pathname, people = JSON.parse(fs.readFileSync(root + 'original/web/people.json')), mu = Museum(image(), PALETTE, people), raw = (name, px) => fs.writeFileSync(root + 'build/gen/' + name, Buffer.from(Uint8Array.from({ length: px.length * 3 }, (_, i) => px[i / 3 | 0] >>> (i % 3 * 8) & 255)));
+{ // 300 x 157: his lettering over the teepees of level 3, with both heroes
+  const W = 300, H = 157, B = 36, px = new Uint32Array(W * H).fill(mu.INK[0]), all = new Uint32Array(320 * 240); mu.road(all, 320, 240, 121, 127, 0, 0); mu.sprite(all, 320, 240, 0, 14, 130, 196); mu.sprite(all, 320, 240, 0, 10, 172, 200); for (let y = 0; y < H - B; y++) for (let x = 0; x < W; x++) px[(y + B) * W + x] = all[(y + 109) * 320 + x + 10];
+  mu.text(px, W, H, 'GUNFIGHTERS', 18, 6, y => mu.bars[((y >> 1) + 3) & 7], 3); raw('orig_preview.rgb', px); }
+{ const px = new Uint32Array(1024), t = mu.tile(0); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) px[y * 32 + x] = t[y * 40 + x]; mu.sprite(px, 32, 32, 0, 14, 4, 6); raw('orig_icon.rgb', px); }
+{ const W = mu.width('GUNFIGHTERS'), px = new Uint32Array(W * 8).fill(mu.INK[0]); mu.text(px, W, 8, 'GUNFIGHTERS', 0, 0, y => mu.bars[((y >> 1) + 3) & 7]); png(root + 'original/article/sign.png', W, 8, Uint8Array.from(px, v => mu.INK.indexOf(v)), 8); }
+const crop = (m, file) => { const W = 336, H = 237, out = new Uint8Array(W * H); for (let y = 0; y < H; y++) out.set(m.fb.subarray((49 - m.VY + y) * m.VW + 24, (49 - m.VY + y) * m.VW + 24 + W), y * W); png(root + 'original/article/' + file, W, H, out, 3); };
+{ const m = boot(); poke(m); for (let f = 0; f < 335; f++) run(m, f > 60 && f < 70 ? 16 : f > 150 && f < 172 ? 9 : 0); crop(m, 'fig1.png'); }
+{ const m = boot(); poke(m); for (let f = 0; f < 372; f++) run(m, f > 60 && f < 70 ? 16 : f > 150 && f < 180 ? 1 : f > 340 ? 16 : 0, f > 200 && f < 210 ? 16 : f > 230 && f < 252 ? 9 : f > 350 ? 17 : 0); crop(m, 'fig2.png'); }

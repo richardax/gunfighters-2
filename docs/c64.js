@@ -1,13 +1,14 @@
 /* ---------------------------------------------------------------------------
  * c64.js - a small Commodore 64, written from scratch for GUNFIGHTERS II.
+ * It runs the 1990 original as well.
  *
- * 6510 CPU (every documented opcode, bus-cycle by bus-cycle), VIC-II
- * (6569 PAL / 6567R8 NTSC: bad lines, sprite DMA, border flip-flops, raster
- * interrupts), SID (three voices, ADSR, ring/sync, filter) and
+ * 6510 CPU (every documented opcode and the useful others, bus-cycle by bus-cycle), VIC-II
+ * (6569 PAL / 6567R8 NTSC: bad lines, sprite DMA and collisions, border
+ * flip-flops, raster interrupts), SID (three voices, ADSR, ring/sync, filter) and
  * the parts of the two CIAs a game needs (joysticks, keyboard, timers).
  *
- * There are no Commodore ROMs in here and none are needed: the game brings its
- * own character sets and never calls the KERNAL.
+ * There are no Commodore ROMs in here and none are needed: both games bring
+ * their own character sets and never call the KERNAL.
  *
  * Every CPU bus access advances the machine by one clock, so cycle stealing
  * and raster timing fall out of the design instead of being bolted on.
@@ -162,7 +163,7 @@ function C64(opt) {
   /* ---- CIA ------------------------------------------------------------- */
   function Cia() { return { r: new Uint8Array(16), latA: 0xffff, latB: 0xffff, cntA: 0xffff, cntB: 0xffff, atA: 0, atB: 0, runA: false, runB: false, icr: 0, mask: 0, line: false }; }
   const c1 = Cia(), c2 = Cia();
-  let alarm = Infinity, irqCia = false, nmiEdge = false;
+  let alarm = Infinity, irqCia = false, nmiEdge = false, nmiAt = 0;
   function taNow(c) { return c.runA ? (c.cntA - (clk - c.atA)) & 0xffff : c.cntA; }
   function tbNow(c) { return c.runB ? (c.cntB - (clk - c.atB)) & 0xffff : c.cntB; }
   function resched() {
@@ -172,7 +173,7 @@ function C64(opt) {
   }
   function ciaLine(c) {
     const l = (c.icr & c.mask & 0x1f) !== 0;
-    if (c === c1) { if (l && !irqCia) irqAt = clk; irqCia = l; } else if (l && !c.line) nmiEdge = true;
+    if (c === c1) { if (l && !irqCia) irqAt = clk; irqCia = l; } else if (l && !c.line) { nmiEdge = true; nmiAt = clk; }
     c.line = l;
   }
   function runAlarm() {
@@ -219,7 +220,8 @@ function C64(opt) {
   const ba = new Uint8Array(72); let baNext = 0;         // cycles in which the VIC owns the bus
   let dma = 0, sdisp = 0; const mcb = new Uint8Array(8), mc = new Uint8Array(8), expf = new Uint8Array(8).fill(1);
   const sdat = new Uint32Array(8), sx0 = new Int32Array(8), sshow = new Uint8Array(8);
-  const gcol = new Uint8Array(560), gfg = new Uint8Array(560), scol = new Uint8Array(560), spri = new Uint8Array(560);
+  const gcol = new Uint8Array(560), gfg = new Uint8Array(560), scol = new Uint8Array(560), spri = new Uint8Array(560), who = new Uint8Array(560);
+  let hitSpr = 0, hitBg = 0;                             // collisions since the registers were last read
   let anySpr = false;
 
   function vicLine() { const l = (irqFlags & vic[0x1a] & 15) !== 0; if (l && !irqVic) irqAt = clk; irqVic = l; }
@@ -228,18 +230,41 @@ function C64(opt) {
 
   function setCharBA() { const b = isBad(); for (let i = 12; i <= 54; i++) ba[i] = (ba[i] & 2) | (b ? 1 : 0); }
 
+  function touch(q, bit) { const w = who[q]; if (w) hitSpr |= w | bit; who[q] = w | bit; if (gfg[q]) hitBg |= bit; }
+
+  // the sprites between two pixels of this line, and who touches whom there
+  function sprites(a, b) {
+    let used = false;
+    for (let n = 7; n >= 0; n--) {
+      if (!(sdisp & (1 << n))) continue;
+      const wide = (vic[0x1d] >> n) & 1, w = wide ? 48 : 24;
+      if (!sshow[n]) {
+        let x = vic[n * 2] | (((vic[0x10] >> n) & 1) << 8); x += 100; if (x >= LINEPX) x -= LINEPX;
+        if (x >= b || x < a) continue;                    // starts only when the beam passes its x position
+        sshow[n] = 1; sx0[n] = x;
+      }
+      const d = sdat[n], x = sx0[n]; if (!d) continue;
+      const q0 = Math.max(a, x), q1 = Math.min(b, x + w); if (q1 <= q0) continue;
+      if (!used) { used = true; scol.fill(255, a, b); who.fill(0, a, b); }
+      const pr = (vic[0x1b] >> n) & 1, c = vic[0x27 + n];
+      if ((vic[0x1c] >> n) & 1) {
+        const m0 = vic[0x25], m1 = vic[0x26];
+        for (let q = q0; q < q1; q++) { const i = (q - x) >> wide, s = (d >> (22 - (i & 30))) & 3; if (s) { scol[q] = s === 1 ? m0 : s === 2 ? c : m1; spri[q] = pr; touch(q, 1 << n); } }
+      } else for (let q = q0; q < q1; q++) { const i = (q - x) >> wide; if ((d >> (23 - i)) & 1) { scol[q] = c; spri[q] = pr; touch(q, 1 << n); } }
+    }
+    return used;
+  }
+
   // render the current raster line up to (not including) pixel p1, with the registers as they are now
   function renderTo(p1) {
     if (p1 > LINEPX) p1 = LINEPX;
-    let a = lx; if (p1 <= a) return; lx = p1;
-    const y = line - VY;
-    if (y < 0 || y >= VH) return;
-    if (a < VX) a = VX; const b = p1 > VX + VW ? VX + VW : p1;
-    if (b <= a) return;
+    const a0 = lx; if (p1 <= a0) return; lx = p1;
+    const y = line - VY, a = a0 < VX ? VX : a0, b = p1 > VX + VW ? VX + VW : p1;
+    if (y < 0 || y >= VH || b <= a) { if (sdisp) { gfg.fill(0, a0, p1); sprites(a0, p1); } return; }   // out of sight, but sprites still meet
     const o = y * VW - VX;
     // border flip-flops: compare points for 40/38 columns
     const csel = vic[0x16] & 8, L = csel ? 124 : 131, R = csel ? 444 : 435;
-    if (vbord && mbord) { const ec = vic[0x20]; for (let p = a; p < b; p++) fb[o + p] = ec; if (b > L && a <= L) mbord = vbord; if (b > R && a <= R) mbord = true; return; }
+    if (vbord && mbord) { const ec = vic[0x20]; for (let p = a; p < b; p++) fb[o + p] = ec; if (sdisp) { gfg.fill(0, a0, p1); sprites(a0, p1); } return; }
     // graphics
     const xs = vic[0x16] & 7, m = ((vic[0x11] >> 5) & 3) * 2 + ((vic[0x16] >> 4) & 1);   // ECM BMM MCM
     const bg0 = vic[0x21];
@@ -272,27 +297,9 @@ function C64(opt) {
       }
     }
     for (; p < b; p++) { gcol[p] = (m === 0 || m === 1 || m === 4) ? bg0 : 0; gfg[p] = 0; }
-    // sprites
     if (sdisp) {
-      let used = false;
-      for (let n = 7; n >= 0; n--) {
-        if (!(sdisp & (1 << n))) continue;
-        const wide = (vic[0x1d] >> n) & 1, w = wide ? 48 : 24;
-        if (!sshow[n]) {
-          let x = vic[n * 2] | (((vic[0x10] >> n) & 1) << 8); x += 100; if (x >= LINEPX) x -= LINEPX;
-          if (x >= p1 ) continue;
-          sshow[n] = 1; sx0[n] = x;
-        }
-        const d = sdat[n], x = sx0[n]; if (!d) continue;
-        const q0 = Math.max(a, x), q1 = Math.min(b, x + w); if (q1 <= q0) continue;
-        if (!used) { used = true; scol.fill(255, a, b); }
-        const pr = (vic[0x1b] >> n) & 1, c = vic[0x27 + n];
-        if ((vic[0x1c] >> n) & 1) {
-          const m0 = vic[0x25], m1 = vic[0x26];
-          for (let q = q0; q < q1; q++) { const i = (q - x) >> wide, s = (d >> (22 - (i & 30))) & 3; if (s) { scol[q] = s === 1 ? m0 : s === 2 ? c : m1; spri[q] = pr; } }
-        } else for (let q = q0; q < q1; q++) { const i = (q - x) >> wide; if ((d >> (23 - i)) & 1) { scol[q] = c; spri[q] = pr; } }
-      }
-      if (used) for (let q = a; q < b; q++) { const s = scol[q]; if (s !== 255 && !(spri[q] && gfg[q])) gcol[q] = s; }
+      if (a0 < a) gfg.fill(0, a0, a); if (b < p1) gfg.fill(0, b, p1);
+      if (sprites(a0, p1)) for (let q = a; q < b; q++) { const s = scol[q]; if (s !== 255 && !(spri[q] && gfg[q])) gcol[q] = s; }
     }
     // border on top of everything
     const ec = vic[0x20];
@@ -304,14 +311,14 @@ function C64(opt) {
   function catchUp() { renderTo(cyc * 8); }
 
   const E = [];                                         // per-line event cycles
-  const EV = [1, 14, 15, 16, 55, 56, 58, CYC];
+  const EV = [1, 2, 14, 15, 16, 55, 56, 58, CYC];
   let evi = 0, nextEv = 1;
 
   function startLine() {
     line++; lx = 0;
     if (line === LINES) { line = 0; vcbase = 0; frame++; denLine = false; }
     mbord = true;                                       // the right edge always closed it by now
-    if (line === rasterCmp) { irqFlags |= 1; vicLine(); }
+    if (line && line === rasterCmp) { irqFlags |= 1; vicLine(); }
     if (line === 0x30 && (vic[0x11] & 16)) denLine = true;
     for (let i = 1; i <= 11; i++) ba[i] = 0;
     for (let i = 55; i < 72; i++) ba[i] = 0;
@@ -331,6 +338,7 @@ function C64(opt) {
   function vicEvent() {
     switch (EV[evi]) {
       case 1: startLine(); break;
+      case 2: if (!line && !rasterCmp) { irqFlags |= 1; vicLine(); } break;   // the counter returns to 0 one cycle late
       case 14: vc = vcbase; bad = isBad(); if (bad) { rc = 0; disp = true; } break;
       case 15: if (bad) { const s = bank + ((vic[0x18] & 0xf0) << 6); for (let i = 0; i < 40; i++) { const a = (vc + i) & 1023; vm[i] = ram[s + a]; cl[i] = col[a] & 15; } } break;
       case 16: for (let n = 0; n < 8; n++) if (expf[n]) { mcb[n] = (mcb[n] + 3) & 63; if (mcb[n] === 63) { dma &= ~(1 << n); } } break;
@@ -353,7 +361,7 @@ function C64(opt) {
         for (let n = 0; n < 3; n++) fetchSprite(n);
       }
     }
-    evi = (evi + 1) & 7; nextEv = EV[evi];
+    evi = (evi + 1) % EV.length; nextEv = EV[evi];
   }
   function sprCheck() {
     for (let n = 0; n < 8; n++) {
@@ -387,16 +395,18 @@ function C64(opt) {
     } else if (r === 0x17) { for (let n = 0; n < 8; n++) if (!((v >> n) & 1)) expf[n] = 1; }
   }
   function setCmp(c) { if (c !== rasterCmp) { rasterCmp = c; if (line === c) { irqFlags |= 1; vicLine(); } } }
+  function beam() { return line === 0 && cyc === 1 ? LINES - 1 : line; }
   function vicRead(r) {
     r &= 63;
     switch (r) {
-      case 0x11: return (vic[0x11] & 0x7f) | ((line & 0x100) >> 1);
-      case 0x12: return line & 255;
+      case 0x11: return (vic[0x11] & 0x7f) | ((beam() & 0x100) >> 1);
+      case 0x12: return beam() & 255;
       case 0x16: return vic[r] | 0xc0;
       case 0x18: return vic[r] | 1;
       case 0x19: return irqFlags | 0x70 | (irqVic ? 0x80 : 0);
       case 0x1a: return vic[r] | 0xf0;
-      case 0x1e: case 0x1f: return 0;                   // the game does its own collision detection
+      case 0x1e: { catchUp(); const v = hitSpr; hitSpr = 0; return v; }
+      case 0x1f: { catchUp(); const v = hitBg; hitBg = 0; return v; }
       default: return r > 0x2e ? 0xff : r >= 0x20 ? vic[r] | 0xf0 : vic[r];
     }
   }
@@ -434,7 +444,7 @@ function C64(opt) {
 
   /* ---- 6510 ------------------------------------------------------------- */
   let A = 0, X = 0, Y = 0, S = 0xff, PC = 0;
-  let nr = 0, zr = 1, C = 0, V = 0, I = 1, D = 0, pollI = 1, jam = false;
+  let nr = 0, zr = 1, C = 0, V = 0, I = 1, D = 0, pollI = 1, looked = 0, jam = false;   // looked: a short taken branch looks for interrupts early, before its last cycle
 
   function getP(b) { return (nr & 0x80) | (V ? 0x40 : 0) | 0x20 | (b ? 0x10 : 0) | (D ? 8 : 0) | (I ? 4 : 0) | (zr === 0 ? 2 : 0) | C; }
   function setP(p) { nr = p & 0x80; V = p & 0x40 ? 1 : 0; D = p & 8 ? 1 : 0; I = p & 4 ? 1 : 0; zr = p & 2 ? 0 : 1; C = p & 1; }
@@ -473,7 +483,7 @@ function C64(opt) {
     adc(v ^ 255);
   }
   function cmp(r, v) { const t = r - v; C = t >= 0 ? 1 : 0; nr = zr = t & 255; }
-  function br(c) { const o = f8(); if (c) { rd(PC); const t = (PC + (o < 128 ? o : o - 256)) & 0xffff; if ((t ^ PC) & 0xff00) rd((PC & 0xff00) | (t & 255)); PC = t; } }
+  function br(c) { const o = f8(), seen = clk; if (c) { rd(PC); const t = (PC + (o < 128 ? o : o - 256)) & 0xffff; if ((t ^ PC) & 0xff00) rd((PC & 0xff00) | (t & 255)); else looked = seen; PC = t; } }
   function asl(a) { let v = rd(a); wr(a, v); C = v >> 7; v = (v << 1) & 255; nr = zr = v; wr(a, v); }
   function lsr(a) { let v = rd(a); wr(a, v); C = v & 1; v >>= 1; nr = zr = v; wr(a, v); }
   function rol(a) { let v = rd(a); wr(a, v); const t = (v << 1) | C; C = v >> 7; v = t & 255; nr = zr = v; wr(a, v); }
@@ -482,9 +492,53 @@ function C64(opt) {
   function dec(a) { let v = rd(a); wr(a, v); v = (v - 1) & 255; nr = zr = v; wr(a, v); }
   function bit(v) { nr = v; V = (v >> 6) & 1; zr = v & A; }
 
+  // the undocumented opcodes with dependable results. the rest stop the machine
+  const RMW = { 0x03: izx, 0x07: zp, 0x0f: abs, 0x13: izyw, 0x17: zpx, 0x1b: abyw, 0x1f: abxw };
+  function undoc(op) {
+    const lo = op & 0x1f, hi = op >> 5;
+    if (RMW[lo] && hi !== 4 && hi !== 5) {
+      const a = RMW[lo]();
+      switch (hi) {
+        case 0: asl(a); A = nr = zr = A | zr; break;                       // SLO
+        case 1: rol(a); A = nr = zr = A & zr; break;                       // RLA
+        case 2: lsr(a); A = nr = zr = A ^ zr; break;                       // SRE
+        case 3: ror(a); adc(zr); break;                                    // RRA
+        case 6: dec(a); cmp(A, zr); break;                                 // DCP
+        default: inc(a); sbc(zr);                                          // ISC
+      }
+      return true;
+    }
+    switch (op) {
+      case 0xa7: A = X = nr = zr = rd(zp()); break;                        // LAX
+      case 0xb7: A = X = nr = zr = rd(zpy()); break;
+      case 0xaf: A = X = nr = zr = rd(abs()); break;
+      case 0xbf: A = X = nr = zr = rd(abyr()); break;
+      case 0xa3: A = X = nr = zr = rd(izx()); break;
+      case 0xb3: A = X = nr = zr = rd(izyr()); break;
+      case 0x87: wr(zp(), A & X); break;                                   // SAX
+      case 0x97: wr(zpy(), A & X); break;
+      case 0x8f: wr(abs(), A & X); break;
+      case 0x83: wr(izx(), A & X); break;
+      case 0x0b: case 0x2b: A = nr = zr = A & f8(); C = A >> 7; break;     // ANC
+      case 0x4b: { const v = A & f8(); C = v & 1; A = nr = zr = v >> 1; break; }                                      // ALR
+      case 0x6b: { if (D) return false; const v = (A & f8()) >> 1 | C << 7; A = nr = zr = v; C = (v >> 6) & 1; V = ((v >> 6) ^ (v >> 5)) & 1; break; }   // ARR
+      case 0xcb: { const t = (A & X) - f8(); C = t >= 0 ? 1 : 0; X = nr = zr = t & 255; break; }                      // AXS
+      case 0xeb: sbc(f8()); break;
+      case 0x1a: case 0x3a: case 0x5a: case 0x7a: case 0xda: case 0xfa: rd(PC); break;                                // NOPs
+      case 0x80: case 0x82: case 0x89: case 0xc2: case 0xe2: f8(); break;
+      case 0x04: case 0x44: case 0x64: rd(zp()); break;
+      case 0x14: case 0x34: case 0x54: case 0x74: case 0xd4: case 0xf4: rd(zpx()); break;
+      case 0x0c: rd(abs()); break;
+      case 0x1c: case 0x3c: case 0x5c: case 0x7c: case 0xdc: case 0xfc: rd(abxr()); break;
+      default: return false;
+    }
+    return true;
+  }
+
   function step() {
-    if (nmiEdge) { nmiEdge = false; interrupt(0xfffa); return; }
-    if ((irqVic || irqCia) && !pollI && clk - irqAt >= 1) { interrupt(0xfffe); return; }
+    const seen = looked || clk; looked = 0;
+    if (nmiEdge && nmiAt < seen) { nmiEdge = false; interrupt(0xfffa); return; }
+    if ((irqVic || irqCia) && !pollI && irqAt < seen) { interrupt(0xfffe); return; }
     const op = f8(); pollI = I;
     switch (op) {
       case 0xa9: A = nr = zr = f8(); break;
@@ -638,7 +692,7 @@ function C64(opt) {
       case 0xd8: rd(PC); D = 0; break;
       case 0xf8: rd(PC); D = 1; break;
       case 0xea: rd(PC); break;
-      default: jam = true; PC = (PC - 1) & 0xffff; if (opt.onJam) opt.onJam(op, PC); break;
+      default: if (!undoc(op)) { jam = true; PC = (PC - 1) & 0xffff; if (opt.onJam) opt.onJam(op, PC); } break;
     }
   }
 

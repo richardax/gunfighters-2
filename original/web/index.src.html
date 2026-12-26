@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gunfighters (1990)</title>
+<meta name="claude:search" content="Gunfighters, the original 1990 Commodore 64 western shooter by Rickard Axelsson, playable in the browser on a phone or computer with a built-in C64. Title screen in green and yellow colour bars, Agent Hooper on a brown dirt road between barns, outlaws, archers, teepees. Immortality POKE 19211,16, picture of the complete road map, disk image to save.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!--SITE-->
+<style>
+@font-face{font-family:"Zilla Slab";font-weight:400;src:url(data:font/woff2;base64,@@ZILLA400@@) format("woff2")}
+@font-face{font-family:"Zilla Slab";font-weight:600;src:url(data:font/woff2;base64,@@ZILLA600@@) format("woff2")}
+:root{color-scheme:dark;--night:#0b0805;--soil:#241703;--ground:#704a08;--bone:#f6efe0;--dust:#d3c3a4;--hat:#f7f852;--hooper:#787eff;--blue:#3238d8;--red:#c8323c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--night);color:var(--bone);font:17px/1.55 "Zilla Slab",Rockwell,Georgia,serif;overflow-x:clip}
+h1,h2{margin:0 0 14px;font-size:22px;line-height:1.3;color:var(--hat)}
+.sign{display:block;height:auto;max-width:100%;image-rendering:pixelated}
+p{margin:0 0 14px;max-width:62ch}
+a{color:inherit}
+button{font:600 16px/1.2 "Zilla Slab",Rockwell,Georgia,serif;min-height:44px;padding:10px 16px;border:2px solid currentColor;border-radius:4px;background:none;color:inherit;cursor:pointer;touch-action:manipulation}
+button:hover{background:rgb(255 255 255/.12)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--hat);outline-offset:2px}
+code{font:400 16px/1.7 ui-monospace,"DejaVu Sans Mono",Consolas,monospace;background:rgb(0 0 0/.32);padding:2px 6px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.band{padding-block:clamp(30px,5vw,60px);padding-inline:max(16px,5vw)}
+.in{max-width:1080px;margin:auto}
+.files{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#machine{display:grid;justify-items:center;background:#000}
+.tube{position:relative;width:100%;max-width:min(1000px,calc((100vh - 130px)*1.328));aspect-ratio:336/253;background:#000}
+.tube canvas{display:block;width:100%;height:100%}
+#power{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:none;color:transparent;font-size:0}
+.best{margin:0;padding:2px 16px 0;color:var(--dust);font-size:15px;min-height:26px;text-align:center}
+.base{display:none;width:100%;max-width:560px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:8px;padding:8px 14px 4px;touch-action:none;user-select:none;-webkit-user-select:none}
+#stick{position:relative;width:min(100%,232px);aspect-ratio:1;margin:auto;border-radius:26px;background:#1d1b1c;box-shadow:inset 0 2px 0 #3a3738,inset 0 -6px 0 #050505;touch-action:none;cursor:grab}
+#stick::before{content:"";position:absolute;inset:17%;border-radius:50%;background:#0a0909;box-shadow:inset 0 5px 10px #000,0 0 0 3px #2c292a}
+#stick i{position:absolute;width:9px;height:9px;border-radius:50%;background:#55504f;box-shadow:inset 0 1px 0 #8b8583}
+#stick i:nth-of-type(1){left:7%;top:7%}#stick i:nth-of-type(2){right:7%;top:7%}#stick i:nth-of-type(3){left:7%;bottom:8%}#stick i:nth-of-type(4){right:7%;bottom:8%}
+#knob{position:absolute;inset:29%;border-radius:50%;background:radial-gradient(circle at 34% 28%,#ff9a96 0 6%,#e2414a 26%,var(--red) 55%,#7c1219 100%);box-shadow:0 10px 0 -3px #000}
+#fire{width:min(88%,176px);aspect-ratio:1;min-height:0;margin:auto;padding:0;border:0;border-radius:50%;background:radial-gradient(circle at 38% 30%,#f2646a,var(--red) 58%,#8d1620);box-shadow:0 9px 0 #5a0c12,0 9px 0 6px #1d1b1c,0 0 0 6px #1d1b1c;color:#fff;font-size:19px;letter-spacing:.06em;touch-action:none}
+#fire.on{transform:translateY(7px);box-shadow:0 2px 0 #5a0c12,0 2px 0 6px #1d1b1c,0 0 0 6px #1d1b1c}
+.keys{margin:10px 16px 0;color:var(--dust);font-size:16px;text-align:center}
+.small{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:14px 12px 20px}
+.small button{font-size:15px;padding:8px 12px;border-color:#6b6250}
+.small button[aria-pressed=true]{background:var(--hat);border-color:var(--hat);color:#160b03}
+@media (pointer:coarse){.base{display:grid}.keys{display:none}.tube{max-width:min(1000px,calc((100vh - 350px)*1.328))}}
+@media (pointer:coarse) and (max-width:600px){.tube{max-width:none}}
+@media (max-width:600px){.small{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:420px}.small button:last-child{grid-column:1/-1}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ #machine{grid-template-columns:minmax(120px,1fr) auto minmax(120px,1fr);align-items:center;min-height:100vh}
+ .tube{grid-column:2;grid-row:1;width:min(60vw,calc(100vh*1.328));max-width:none}
+ .base{display:contents}#stick{grid-column:1;grid-row:1;width:min(94%,190px)}#fire{grid-column:3;grid-row:1;width:min(80%,150px)}
+ .small,.best{grid-column:1/-1}
+}
+#machine:fullscreen{align-content:center}
+
+#fence{display:block;width:100%;height:80px;background:var(--ground);image-rendering:pixelated}
+.story{background:var(--soil)}
+.two{display:grid;gap:clamp(10px,4vw,56px)}
+@media(min-width:820px){.two{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.poke{background:var(--blue);color:#fff}
+.poke h2{color:#fff}
+.poke .in{display:grid;gap:18px;align-items:center}
+@media(min-width:820px){.poke .in{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px}}
+#basic{display:block;width:100%;max-width:440px;margin:auto;padding:0;border:10px solid var(--hooper);border-radius:0;background:var(--blue);line-height:0}
+#basic:hover{background:var(--blue)}
+#basic canvas{display:block;width:100%;image-rendering:pixelated}
+.road{background:var(--soil)}
+#saving{display:block;width:100%;max-width:480px;margin:0 0 18px;background:#000;image-rendering:pixelated}
+.memory{background:var(--night)}
+#poster{display:block;width:100%;height:auto;cursor:zoom-in;background:var(--night)}
+#open{display:block;width:100%;padding:0;border:0;border-radius:0;margin:6px 0 16px}
+.disk{background:var(--night)}
+footer{border-top:1px solid #3a2a10;color:var(--dust);padding:22px max(16px,5vw);font-size:16px}
+dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--night);color:var(--bone)}
+dialog::backdrop{background:var(--night)}
+#walk{height:100%;overflow-y:auto;overscroll-behavior:contain}
+#walk canvas{display:block;width:100%;max-width:640px;height:auto;margin:auto;image-rendering:pixelated}
+#shut{position:fixed;right:12px;top:12px;background:var(--night);z-index:1}
+</style>
+</head>
+<body>
+<section id="machine" aria-label="The game">
+ <div class="tube"><canvas id="screen" width="672" height="474" role="img" aria-label="Commodore 64 screen showing Gunfighters"></canvas><button id="power">Run the game</button></div>
+ <p class="best" id="best"></p>
+ <div class="base"><div id="stick" role="application" aria-label="Joystick"><i></i><i></i><i></i><i></i><div id="knob"></div></div><button id="fire" aria-label="Fire">FIRE</button></div>
+ <p class="keys">Arrow keys walk and space shoots. Player two has W A S D and Q. Gamepads work too.</p>
+ <div class="small"><button id="immortal" aria-pressed="false">Immortal: off</button><button id="auto" aria-pressed="false">Autofire: off</button><button id="mute">Sound off</button><button id="full">Full screen</button><button id="again">Start over</button></div>
+</section>
+<canvas id="fence" aria-hidden="true"></canvas>
+
+<section class="story band"><div class="in">
+ <h1 data-sign="GUNFIGHTERS">Gunfighters</h1>
+ <div class="two"><div>
+ <p>Rickard Axelsson made this game on a Commodore 64 in 1990. In 1992 the German magazine 64'er published it on the disk of its special issue 74.</p>
+ <p>What runs on this page is the program from that disk, byte for byte. The Commodore 64 underneath was written for this page. At all @@POINTS@@ points I compared, it drew the same picture as the VICE emulator, down to the pixel.</p>
+ </div><div>
+ <p>Walk with the stick and shoot with the red button, one press for each shot. The road keeps moving under you, so you can't walk back out of a fight.</p>
+ <p>An outlaw is worth 500 points, and every 10,000 points give an extra life. A second player joins as Sheriff Tuffman, on the keyboard or with a gamepad.</p>
+ </div></div>
+</div></section>
+
+<section class="poke band"><div class="in">
+ <div><h2 data-sign="THE MISSING POKE">The missing POKE</h2>
+ <p>The <a href="@@ARTICLE@@" target="_blank" rel="noopener">article in 64'er</a> said that certain POKEs would make your man invulnerable. The author had not shared them, it went on, but perhaps you can find them out for yourself?</p>
+ <p>Found, 34 years later. The program keeps asking whether Hooper has been hit, and skips the dying if he has not. The first POKE makes it skip the dying either way. The second does the same for the sheriff.</p>
+ <p>On a real C64, press reset, type both and restart with <code>SYS 16972</code>.</p></div>
+ <button id="basic" aria-label="Type the POKEs into the running game"><canvas id="crt" width="224" height="96" aria-hidden="true"></canvas></button>
+</div></section>
+
+<section class="memory band"><div class="in">
+ <h2 data-sign="SAVING...">What the file remembers</h2>
+ <canvas id="saving" width="240" height="32" role="img" aria-label="Enter name: Gunfighters. Saving..."></canvas>
+ <p>The file is a snapshot of the whole memory, taken while the game was being saved. So the words above came along: they were on the screen at that moment.</p>
+ <p>The last test game came along too. It ended on level 3, among the teepees, with <span id="points">17,400</span> points and no lives left. The yellow frame on the road below is the spot.</p>
+ <p>The names of some other files are in there as well: GUNFIGHTER, GUNFIGHTERS, CHAR, SPRIRTES, BACKGROUND and VAMPIRE.</p>
+ <div class="files"><button id="where">Show me the spot</button></div>
+</div></section>
+
+<section class="road band"><div class="in">
+ <h2 data-sign="THE WHOLE ROAD">The whole road</h2>
+ <p>All four levels, drawn from the map in the program's memory, with everyone standing where he first comes into full view. Start at the bottom left and walk up. A strip that ends at the top goes on at the bottom of the next one.</p>
+ <p>You meet @@PEOPLE@@ snipers, archers, snakes, barrels and other villains in just under six minutes. Then the road starts again. The free corner above level 3 holds all @@SPRITES@@ sprites in the game.</p>
+ <button id="open" aria-label="See the road up close"><canvas id="poster" role="img" aria-label="Map of the complete game in five strips: two towns with barns and fences, a desert with cactuses and cattle skulls, and two stretches of teepees and boulders"></canvas></button>
+ <div class="files"><button id="stroll">Walk along it</button><button id="keep" hidden>Save as a picture</button></div>
+</div></section>
+<dialog id="lane" aria-label="The road up close"><button id="shut">Close</button><div id="walk" tabindex="0"></div></dialog>
+
+<section class="disk band"><div class="in">
+ <h2 data-sign="ON A REAL C64">On a real C64</h2>
+ <p>The disk image holds the game's two files as they were on the magazine's disk. Type <code>LOAD"GUNFIGHTERS",8,1</code> and it starts by itself. The joystick goes in port 2. The game was made for European (PAL) machines.</p>
+ <div class="files"><button id="d64" hidden>Save the disk image</button></div>
+ <p id="saved"></p>
+</div></section>
+<footer><div class="in">Game: Rickard Axelsson, 1990. Page and emulator: Claude, Christmas 2026. The sequel is <a href="@@SEQUEL@@">Gunfighters II</a>.</div></footer>
+
+<img id="font8" src="data:image/png;base64,@@FONT8@@" alt="" hidden>
+<script src="@@C64JS@@"></script>
+<script src="museum.js"></script>
+<script src="disk.js"></script>
+<script src="game.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

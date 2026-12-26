@@ -2,6 +2,8 @@
 
 **[Play it in your browser](https://richardax.github.io/gunfighters-2/)**, on a phone or a computer. Nothing to install, no Commodore needed.
 
+**[Play the original from 1990](https://richardax.github.io/gunfighters-2/original/)** as well. It is in here too, unchanged.
+
 ![The title screen](docs/preview.png)
 
 A Commodore 64 game in 6502 assembly, and a small Commodore 64 to run it in a web page.
@@ -49,7 +51,8 @@ Needs `64tass`, `node`, and `python3` with `pillow`, `fonttools` and `brotli`. T
 | `art/` | Sprites and font as text, the score in a small notation |
 | `tools/` | Paints the streets and scenes, compiles art and music, packs, makes the disk |
 | `web/c64.js` | The Commodore 64: 6510, VIC-II, SID, both CIAs |
-| `docs/` | The web site, made by `tools/site.py`. Don't edit it by hand |
+| `original/` | The 1990 game: its two files, its page, and the article about it in English |
+| `docs/` | The web site with both games, made by `tools/site.py` and `original/build.py`. Don't edit it by hand |
 | `test/` | A bot that plays the game, and the checks below |
 
 ## Memory
@@ -85,6 +88,10 @@ E000-FFFF  status panel, font, duellists
 | `node test/versus.mjs pal 45000000` | The same scripted game here and in VICE, compared pixel by pixel. Needs VICE and `OPENROMS` (see `test/vice.sh`). Assemble first with `64tass -C -a -D AUTOTEST=1 src/main.asm -o build/auto.prg --labels=build/auto.lbl` |
 | `node test/restart.mjs` | Reset, then `SYS 16972`, with and without the POKE |
 | `node test/balance.mjs` | Loudness of each voice in every song |
+| `node original/test/marathon.mjs 20 2 1` | Twenty minutes of random play in the 1990 game, two players, with the POKEs: nobody may die |
+| `node original/test/reset.mjs` | The 1990 game after reset, POKE and `SYS 16972` |
+| `node original/test/loader.mjs` | Its disk image, read back and loaded by its own loader |
+| `node original/test/versus.mjs 45000000` | The 1990 game here and in VICE, pixel by pixel |
 
 State at Christmas 2026:
 
@@ -93,11 +100,28 @@ State at Christmas 2026:
 - Compared with VICE at 21 points up to 105 million cycles, PAL and NTSC: not one of 90,240 pixels differs. Title, telegram, streets and duels are covered, the ending is not.
 - VICE also runs it as an old NTSC machine and as a PAL-N one, judged by eye.
 - It has not been tried on real hardware.
-- The page's Commodore 64 does what this game needs. It has no disk drive, no sprite collision registers and no Commodore ROMs.
+- The 1990 game: at 12 points in its first three minutes, not one of 104,448 pixels differs from VICE. In 80 minutes of random play it never crashed, and with the POKEs nobody lost a life.
+- The page's Commodore 64 does what these two games need. It has no disk drive and no Commodore ROMs.
 
 ## The original
 
-64'er printed *Gunfighters* in Sonderheft 74 (1992), with its name on the cover and an article on [page 14](https://archive.org/details/64er_sonderheft_74/page/n13/mode/1up), in German. In short: Agent Hooper is sent from Washington to free a small western town from Rick Ralton's gang. A friend can join in as the sheriff. And the editors would love a POKE for eternal life, but nobody ever sent them one.
+*Gunfighters*, by Rickard Axelsson, 1990. In 1992 the German magazine 64'er put it on the disk of its Sonderheft 74, with an article on [page 14](https://archive.org/details/64er_sonderheft_74/page/n13/mode/1up). The article is [here in English](docs/original/gunfighters-article-english.pdf).
+
+The two files in `original/files/` are the game as it was on that disk. The page starts with exactly what the game's own loader leaves in memory.
+
+| Address | What it is |
+| --- | --- |
+| `SYS 16972` | Start again after a reset, as the article says |
+| `POKE 19211,16` | Hooper is immortal. The article invited its readers to find this one |
+| `POKE 19994,16` | The same for the sheriff |
+| `$0900` | The map, 8 tiles to a row, bottom of the road first |
+| `$1900`, `$1A00` | Colours of the tiles, and the tiles: 5 x 5 characters each |
+| `$340C` | Who appears where: 7 bytes each |
+| `$C000`, `$F800` | The sprites, and the characters of the road |
+
+Both POKEs turn a `BEQ` ("not hit, carry on") into a `BPL`, which always carries on.
+
+The file is a snapshot of the whole memory, taken while the game was being saved. The text screen at `$E800` still says `ENTER NAME : GUNFIGHTERS` and `SAVING...`, and `$5EA3` holds the score of the last test game: 17,400. It ended on level 3.
 
 ## Credits
 

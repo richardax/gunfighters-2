@@ -1,0 +1,4 @@
+// article/article.html -> article/gunfighters-article-english.pdf. needs puppeteer-core (set NODE_PATH or install it here) and Chrome
+import { createRequire } from 'node:module'; const puppeteer = createRequire(process.env.PUPPETEER || import.meta.url)('puppeteer-core'), at = p => new URL('../article/' + p, import.meta.url);
+const b = await (puppeteer.default || puppeteer).launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox', '--allow-file-access-from-files'], headless: 'new' }), p = await b.newPage(); await p.goto(at('article.html').href, { waitUntil: 'load' }); await p.evaluate(() => document.fonts.ready);
+await p.pdf({ path: at('gunfighters-article-english.pdf').pathname, preferCSSPageSize: true, printBackground: true, tagged: true }); await b.close();

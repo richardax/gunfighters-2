@@ -17,7 +17,8 @@ for n in (180,192,512): road.resize((n,n),0).convert('RGB').save(f'docs/icon-{n}
 raw=open('build/gen/preview.rgb','rb').read(); Image.frombytes('RGB',(300,157),raw).resize((1200,628),0).save('docs/preview.png')
 json.dump(dict(name=TITLE,short_name='Gunfighters',description=TEXT,start_url='./',scope='./',display='standalone',background_color='#0e0c0c',theme_color='#0e0c0c',icons=[dict(src=f'icon-{n}.png',sizes=f'{n}x{n}',type='image/png') for n in (192,512)]),open('docs/manifest.webmanifest','w'),indent=1)
 open('docs/sw.js','w').write('''// The network comes first, so a new version always arrives. Without one, the last copy still plays.
-const C = 'gunfighters2', FILES = ['./', 'c64.js', 'd64.js', 'game.js', 'pilot.js', 'shell.js', 'manifest.webmanifest', 'icon-192.png'];
+const C = 'gunfighters2', FILES = ['./', 'c64.js', 'd64.js', 'game.js', 'pilot.js', 'shell.js', 'manifest.webmanifest', 'icon-192.png',
+  'original/', ...['museum.js', 'disk.js', 'game.js', 'shell.js', 'manifest.webmanifest', 'icon-192.png'].map(f => 'original/' + f)];
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); });
 addEventListener('activate', e => e.waitUntil(clients.claim()));
 addEventListener('fetch', e => {
@@ -43,5 +44,5 @@ head=f'''<meta name="description" content="{TEXT}">
 <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {{}});</script>
 '''
 s=open('build/gen/page.html',encoding='utf8').read(); assert s.count('<!--SITE-->\n')==1
-s=s.replace('<!--SITE-->\n',head).replace('<title>Gunfighters II</title>',f'<title>{TITLE}</title>')
-open('docs/index.html','w',encoding='utf8').write(s); print('site',sum(os.path.getsize('docs/'+f) for f in os.listdir('docs')),'bytes in docs/')
+s=s.replace(f'href="{SITE}original/','href="original/').replace('<!--SITE-->\n',head).replace('<title>Gunfighters II</title>',f'<title>{TITLE}</title>')
+open('docs/index.html','w',encoding='utf8').write(s); print('site',sum(os.path.getsize('docs/'+f) for f in os.listdir('docs') if os.path.isfile('docs/'+f)),'bytes in docs/')
